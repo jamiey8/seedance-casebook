@@ -7943,7 +7943,11 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
     const cover=byKey.get(key);
     if (!cover || document.getElementById('home-view').hidden) return;
     if (cover.hidden) selectGalleryCategory(0);
-    if (!cover.closest('.gallery__item-wrap')) pendingGalleryCase={key, scroll:savedScroll};
+    if (!cover.closest('.gallery__item-wrap')) {
+      pendingGalleryCase={key, scroll:savedScroll};
+      // Reserve the last card's reading space while the cover images load.
+      finalCard=visiblePictures.at(-1);
+    }
     if (Number.isFinite(savedScroll)) {
       moveTo(savedScroll, true);
       updateScene();
