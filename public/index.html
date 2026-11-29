@@ -4195,14 +4195,16 @@ body[data-page="detail"] .case-page>.brand-footer { z-index:0;margin-top:-40px;b
 body[data-page="detail"] #case-reading-body { padding-bottom:0; }
 .case-end-nav {
  display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;
- margin-top:clamp(20px,2.5vw,38px);padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);
+ margin-top:clamp(20px,2.5vw,38px);padding-top:clamp(14px,1.5vw,22px);border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);
 }
 .essay-film-sheet > .case-end-nav { width:100%;max-width:var(--case-intro-width);margin-inline:auto; }
 #route-view .case-end-nav a {
- display:inline-flex;align-items:center;gap:.6em;min-height:44px;color:inherit;
- font-size:clamp(13px,1vw,16px);font-weight:550;line-height:1.4;text-decoration:none;
+ display:inline-flex;align-items:center;justify-content:center;gap:.65em;box-sizing:border-box;
+ min-height:44px;padding:9px clamp(12px,1.6vw,24px);border:1px solid color-mix(in srgb,currentColor 25%,transparent);
+ border-radius:12px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;text-decoration:none;
+ font-size:clamp(13px,1vw,16px);font-weight:550;line-height:1.4;
 }
-#route-view .case-end-nav a:hover { text-decoration:underline;text-underline-offset:.25em; }
+#route-view .case-end-nav a:hover { background:color-mix(in srgb,currentColor 14%,transparent);border-color:currentColor; }
 #route-view .case-end-nav a:focus-visible { outline:2px solid currentColor;outline-offset:3px; }
 .case-end-nav .category-icon { flex:none;width:1.05em;height:1.05em; }
 /* Resource destinations are global, so their colors stay identical on every page. */
@@ -6840,7 +6842,7 @@ function bindCaseStills(root, text) {
   };
 }
 </script>
-<script>function createCasePages(records, order, getLanguage, homeCategory) {
+<script>function createCasePages(records, order, getLanguage, homeGallery) {
   const home = document.getElementById('home-view');
   const root = document.getElementById('route-view');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -6876,11 +6878,11 @@ function bindCaseStills(root, text) {
     return {
       scroll: window.scrollY,
       focus,
-      industry: home.hidden ? undefined : homeCategory.current(),
+      industry: home.hidden ? undefined : homeGallery.current(),
       catalog: readCatalogState?.(),
     };
   }
-  function go(route, cover, focus) {
+  function go(route, cover, focus, destination = {}) {
     const from = location.hash || '#/';
     const view = captureView(focus);
     history.replaceState({...history.state, casebookView: view}, '');
@@ -6888,13 +6890,28 @@ function bindCaseStills(root, text) {
       document.querySelectorAll('[style*="view-transition-name"]').forEach(node => node.style.viewTransitionName = '');
       cover.style.viewTransitionName = 'case-media';
     }
+    if (route.startsWith('#/case/')) {
+      destination.casebookFrom = from;
+      if (!home.hidden && focus !== '#reel-case-link') {
+        destination.galleryOrigin = {industry: view.industry, scroll: view.scroll};
+      }
+    }
     transition(() => {
-      history.pushState(route.startsWith('#/case/') ? {casebookFrom: from} : {}, '', route);
+      history.pushState(destination, '', route);
       render();
     });
   }
   function openHome() {
     go('#/');
+  }
+  function returnToGallery(key) {
+    const origin = history.state?.galleryOrigin;
+    const view = {
+      industry: origin?.industry ?? 0,
+      scroll: origin?.scroll,
+      galleryCase: key,
+    };
+    go('#/', null, undefined, {casebookView: view});
   }
   function caseBackTarget() {
     const key = (location.hash.split('/')[2] || '').split('?')[0];
@@ -7162,7 +7179,7 @@ function bindCaseStills(root, text) {
       '<svg viewBox="0 0 144 26" fill="none" aria-hidden="true"><path d="M2 2 72 24 142 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
       '<span>' + text('向下滚动，了解这个案例', 'Scroll to explore this case') + '</span></a>';
     const caseEndNav = '<nav class="case-end-nav" aria-label="' + text('案例结束导航','After reading') + '">' +
-      '<a href="'+escape(caseBackTarget())+'" data-case-back><span aria-hidden="true">←</span>' + text('返回上一页','Go back') + '</a>' +
+      '<a href="#/?case='+encodeURIComponent(key)+'" data-case-home><span aria-hidden="true">←</span>' + text('返回主页','Back to home') + '</a>' +
       '<a href="#/cases">' + text('查看所有分类','All categories') + categoryIcon('all') + '</a></nav>';
     root.innerHTML='<section class="case-opening" id="case-film" aria-label="'+text('影片与项目概览','Film and project overview')+'"><div class="case-stage"><div class="opening-media" style="view-transition-name:case-media">'+media+'</div><div class="opening-title"><div class="opening-heading"><h1>'+escape(item.title[getLanguage()])+'</h1>'+caseAudienceMarkup(item,getLanguage())+'</div><p class="opening-team">'+escape(item.team[getLanguage()])+'</p><div class="card-tags opening-tags">'+tags(item)+'</div><p class="opening-summary">'+escape((item.overview||item.line)[getLanguage()])+'</p><div class="opening-highlights"><span>'+text('核心亮点','Key highlights')+'</span><p>'+escape(item.line[getLanguage()])+'</p></div>'+'<div class="opening-meta-row">'+(item.source?'<a class="opening-source" href="'+escape(item.source)+'" target="_blank" rel="noopener noreferrer">'+caseLinkIcon('feishu')+'<span>'+text('飞书网页版','Feishu web edition')+' ↗</span></a>':'')+(item.pr?'<a class="opening-pr" href="'+item.pr.url+'" title="'+escape(item.pr.title[getLanguage()])+'" target="_blank" rel="noopener noreferrer">'+caseLinkIcon('pr')+text('PR 文章','PR article')+' ↗</a>':'')+'</div></div>'+readingHint+'</div></section>'+
       '<div class="case-reading-sheet" id="case-reading"><div class="reading-sheet-intro"><span>'+text('深度案例 · 创作拆解','Case study · Inside the process')+'</span><a href="#case-reading-body" data-reading-target="case-reading-body">'+text('开始阅读','Explore the case')+' ↓</a></div><div id="case-reading-body">'+chapters+'</div></div>';
@@ -7178,7 +7195,7 @@ function bindCaseStills(root, text) {
     root.querySelectorAll('.case-end-nav a').forEach(link => link.addEventListener('click', event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (link.hasAttribute('data-case-back')) backFromCase();
+      if (link.hasAttribute('data-case-home')) returnToGallery(key);
       else go(link.hash);
     }));
     const opening=root.querySelector('.case-opening');
@@ -7321,15 +7338,18 @@ function bindCaseStills(root, text) {
     readCatalogState=null;
     document.body.dataset.page=route.startsWith('#/case/')?'detail':route.startsWith('#/cases')||route.startsWith('#/capabilities')?'library':'home';
     if(!route.startsWith('#/case/'))document.querySelector('.dock-case-context').hidden=true;
-    const isHome=route==='#/'||route==='#intro'||route==='#archive-stage';
+    const homePath=route.split('?')[0];
+    const isHome=homePath==='#/'||homePath==='#intro'||homePath==='#archive-stage';
+    const targetCase=isHome && (view.galleryCase || new URLSearchParams(route.split('?')[1]).get('case'));
+    const galleryCase=Object.hasOwn(records,targetCase) ? targetCase : null;
     home.hidden=!isHome;root.hidden=isHome;
     document.body.classList.toggle('subpage',!isHome);
     if(!isHome) {
       document.body.classList.remove('is-gallery');
       if(route.startsWith('#/case/'))detail(decodeURIComponent(route.split('/')[2].split('?')[0]));
       else library(view.catalog);
-    } else if (view.industry !== undefined && view.industry !== homeCategory.current()) {
-      homeCategory.restore(view.industry);
+    } else if (view.industry !== undefined && view.industry !== homeGallery.current()) {
+      homeGallery.restore(view.industry);
     }
     const top=resumeArticle?.() ?? view.scroll ?? 0;
     resetScroll(top);
@@ -7337,7 +7357,8 @@ function bindCaseStills(root, text) {
     requestAnimationFrame(() => {
       if(renderedRoute!==lastRoute)return;
       ScrollTrigger.refresh();
-      if(isHome || view.catalog)resetScroll(top);
+      if(galleryCase)homeGallery.reveal(galleryCase,view.scroll);
+      else if(isHome || view.catalog)resetScroll(top);
       dispatchEvent(new Event('routechange'));
     });
     dispatchEvent(new Event('routechange'));
@@ -7840,6 +7861,7 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
   const reader = createCasePages(cases, order, () => language, {
     current: () => selectedIndustry,
     restore: industry => selectGalleryCategory(industry),
+    reveal: (key, scroll) => revealGalleryCase(key, scroll),
   });
   const homeFolders = createHomeFolderLibrary(() => language, id => selectGalleryCategory(id,{resetPreview:true}));
   document.getElementById('dock-back').onclick=()=>reader.back();
@@ -7908,7 +7930,31 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
       moveTo(Math.max(0,previewTop),reduced.matches);
     });
   }
-  document.addEventListener('galleryready',()=>selectGalleryCategory(selectedIndustry));
+  let pendingGalleryCase = null;
+  document.addEventListener('galleryready',()=>{
+    selectGalleryCategory(selectedIndustry);
+    if (pendingGalleryCase) {
+      const {key, scroll}=pendingGalleryCase;
+      pendingGalleryCase=null;
+      revealGalleryCase(key, scroll);
+    }
+  });
+  function revealGalleryCase(key, savedScroll) {
+    const cover=byKey.get(key);
+    if (!cover || document.getElementById('home-view').hidden) return;
+    if (cover.hidden) selectGalleryCategory(0);
+    if (!cover.closest('.gallery__item-wrap')) pendingGalleryCase={key, scroll:savedScroll};
+    if (Number.isFinite(savedScroll)) {
+      moveTo(savedScroll, true);
+      updateScene();
+    }
+    if (!Number.isFinite(savedScroll) || !inGallery || activeKey!==key) {
+      navigateToCase(key, {immediate:true, centerCover:true});
+      ScrollTrigger.update();
+      updateScene();
+    }
+    cover.focus({preventScroll:true});
+  }
 
   function viewingCenter() {
     if (!smallScreen.matches) return innerHeight / 2;
@@ -7938,7 +7984,7 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
     if (lenis) lenis.scrollTo(top, {immediate, duration: immediate ? 0 : .85});
     else window.scrollTo({top, behavior: reduced.matches || immediate ? 'instant' : 'smooth'});
   }
-  function navigateToCase(key, {immediate = false} = {}) {
+  function navigateToCase(key, {immediate = false, centerCover = false} = {}) {
     const target = byKey.get(key);
     if (!target) return;
     ScrollTrigger.refresh();
@@ -7946,7 +7992,7 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
     const offset = wrap === finalCard ? finalCardOffset : 0;
     const targetTop = scrollY + wrap.getBoundingClientRect().top - offset + wrap.offsetHeight / 2 - viewingCenter();
     const stageTop = scrollY + stage.getBoundingClientRect().top;
-    moveTo(smallScreen.matches ? Math.max(targetTop, stageTop - 100) : targetTop, immediate);
+    moveTo(smallScreen.matches && !centerCover ? Math.max(targetTop, stageTop - 100) : targetTop, immediate);
   }
   document.getElementById('browse-gallery').addEventListener('click', event => {
     event.preventDefault();
@@ -8171,6 +8217,7 @@ window.createArchiveTimeline = function (element, records, order, dateMap, onSel
     scrollEndTimer=setTimeout(()=>rail.classList.remove('is-scrubbing'),650);
   }, {passive: true});
   window.addEventListener('routechange', () => {
+    if(document.getElementById('home-view').hidden)pendingGalleryCase=null;
     syncHeaderNavigation();
     displayCase(activeKey || order[0], false);
     queueUpdate();
