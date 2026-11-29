@@ -7344,10 +7344,10 @@ function bindCaseStills(root, text) {
     if(!force) {
       const opener=view.focus && document.querySelector(view.focus);
       if(opener){
-        // The gallery releases its inactive controls on the next animation frame.
-        requestAnimationFrame(()=>{
+        // Paint the gallery's visibility transition before focusing its controls.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
           if(renderedRoute===lastRoute)opener.focus({preventScroll:true});
-        });
+        }));
       }
       else if(!isHome){
         const heading=root.querySelector('h1');
