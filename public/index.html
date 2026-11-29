@@ -7303,7 +7303,7 @@ function bindCaseStills(root, text) {
     const metadata=()=>{if(!frame)frame=requestAnimationFrame(draw);};
     screen.querySelector('video')?.addEventListener('loadedmetadata',metadata);
     const stopObserver=playVisible();
-    draw();requestAnimationFrame(draw);
+    draw();frame=requestAnimationFrame(draw);
     cleanup=()=>{
       stopStills();stopArticle();stopObserver();removeEventListener('scroll',onScroll);removeEventListener('resize',draw);
       screen.querySelector('video')?.removeEventListener('loadedmetadata',metadata);
